@@ -63,12 +63,15 @@ def notebook(cells):
 def exercise_notebook(exercise):
     ident = exercise["id"]
     names = list(exercise["cases"][0]["inputs"])
+    args_str = ", ".join(names)
+    expected_kind = exercise["cases"][0]["expected"]["kind"]
+    preview_call = f"solve({args_str}).display()" if expected_kind == "dataframe" else f"display(solve({args_str}))"
     return notebook([
         cell("markdown", f'# {int(ident):02d}. {exercise["title"]}\n\n'
              f'**{exercise["difficulty"]}**\n\n{exercise["prompt"]}\n', "question"),
         cell("code", f'%run ./_setup $exercise_id="{ident}"\n', "sample-data"),
         cell("markdown", '**Your solution:** return your result from `solve`.\n', "attempt-guide"),
-        cell("code", f'from pyspark.sql import functions as F\nfrom pyspark.sql.window import Window\n\ndef solve({", ".join(names)}):\n    # Write your solution here.\n    return None\n', "your-solution"),
+        cell("code", f'from pyspark.sql import functions as F\nfrom pyspark.sql.window import Window\n\ndef solve({args_str}):\n    # Write your solution here.\n    return None\n\n{preview_call}\n', "your-solution"),
         cell("markdown", '**Check:** run below to test all cases and save progress.\n', "check-guide"),
         cell("code", 'check_report = check_solution(exercise_id, solve, spark)\n', "check-answer"),
         cell("code", 'show_progress(exercise_id, spark)\n', "your-progress"),
