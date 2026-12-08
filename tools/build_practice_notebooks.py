@@ -67,8 +67,8 @@ def exercise_notebook(exercise):
         cell("markdown", f'# {int(ident):02d}. {exercise["title"]}\n\n'
              f'**{exercise["difficulty"]}**\n\n{exercise["prompt"]}\n', "question"),
         cell("code", f'%run ./_setup $exercise_id="{ident}"\n', "sample-data"),
-        cell("markdown", '**Your solution:** add imports and return your result from `solve`.\n', "attempt-guide"),
-        cell("code", f'def solve({", ".join(names)}):\n    # Write your solution here.\n    return None\n', "your-solution"),
+        cell("markdown", '**Your solution:** return your result from `solve`.\n', "attempt-guide"),
+        cell("code", f'from pyspark.sql import functions as F\nfrom pyspark.sql.window import Window\n\ndef solve({", ".join(names)}):\n    # Write your solution here.\n    return None\n', "your-solution"),
         cell("markdown", '**Check:** run below to test all cases and save progress.\n', "check-guide"),
         cell("code", 'check_report = check_solution(exercise_id, solve, spark)\n', "check-answer"),
         cell("code", 'show_progress(exercise_id, spark)\n', "your-progress"),
