@@ -199,3 +199,41 @@ def check_solution(exercise_id, solve, spark, *, record=True):
         print(f"{sum(r['passed'] for r in results)}/{len(results)} cases passed.")
     return {"passed": passed, "cases": results, "progress_saved": saved,
             "unimplemented": unimplemented}
+
+
+def check_sql_solution(exercise_id, query, spark, *, record=True):
+    """Run SQL query text, or a name-to-query mapping for multi-output exercises."""
+    if not isinstance(query, (str, dict)) or not query:
+        raise ValueError("Provide a SQL query string or a non-empty output-name/query mapping.")
+    exercise = load_exercise(exercise_id)
+    results = []
+    for case in exercise["cases"]:
+        try:
+            inputs = case_inputs(spark, case)
+            for name, value in inputs.items():
+                if hasattr(value, "createOrReplaceTempView"):
+                    value.createOrReplaceTempView(name)
+            if isinstance(query, dict):
+                actual = {name: spark.sql(statement) for name, statement in query.items()}
+            else:
+                actual = spark.sql(query)
+            expected = expected_value(spark, case["expected"])
+            errors = compare_output(actual, expected, case["expected"])
+        except Exception as exc:
+            errors = [f"{type(exc).__name__}: {exc}"]
+        results.append({"case": case["name"], "passed": not errors, "errors": errors})
+        print(("PASS" if not errors else "FAIL") + ": " + case["name"])
+        for error in errors:
+            print("  " + error)
+    passed = bool(results) and all(r["passed"] for r in results)
+    saved = False
+    if record:
+        from .progress import record_event
+        try:
+            record_event(exercise_id, "passed" if passed else "failed", spark=spark)
+            saved = True
+        except Exception as exc:
+            print(f"PROGRESS NOT SAVED: {exc}. Your check result above is still valid.")
+    print(f"{sum(r['passed'] for r in results)}/{len(results)} cases passed.")
+    return {"passed": passed, "cases": results, "progress_saved": saved,
+            "unimplemented": False}

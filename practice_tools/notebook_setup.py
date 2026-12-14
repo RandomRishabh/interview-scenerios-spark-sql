@@ -1,6 +1,6 @@
 """Shared notebook initialization, without importing learners' PySpark shortcuts."""
 
-from .engine import show_sample, check_solution
+from .engine import show_sample, check_solution, check_sql_solution
 from .progress import mark_attempted, progress_dataframe
 
 
@@ -17,7 +17,8 @@ def prepare(exercise_id, namespace):
         from pyspark.sql import SparkSession
         namespace["spark"] = (SparkSession.builder.master("local[2]")
                               .appName("InterviewPractice").getOrCreate())
-    namespace.update(check_solution=check_solution, mark_attempted=mark_attempted,
+    namespace.update(check_solution=check_solution, check_sql_solution=check_sql_solution,
+                     mark_attempted=mark_attempted,
                      progress_dataframe=progress_dataframe, show_progress=show_progress)
     if exercise_id == "dashboard":
         return

@@ -2,18 +2,23 @@
 
 **Start in [`practice/00_Progress.ipynb`](practice/00_Progress.ipynb).**
 
-43 exercises with input data, expected output, a blank solution cell, and an
-automatic checker. No practice notebook contains or executes a reference solution.
+43 exercises with input data, expected output, blank PySpark and Spark SQL
+practice cells, and automatic checkers. No practice notebook contains or
+executes a reference solution.
 
 1. Open this repository as a **Git folder** in Databricks Free Edition.
 2. Open a notebook in **practice/** and select **Serverless**.
 3. Run the setup cells to see the input and expected output.
-4. Write `solve(...)`, returning your result, and run the check cell.
+4. Write `solve(...)` and/or a SQL query, then run the corresponding checker.
 5. Refresh **00_Progress** to see Not attempted / Attempted / Passed.
 
 Each exercise's first code cell calls the common **practice/_setup** notebook and
 shows the input and expected output. Write the PySpark imports you need yourself;
-`F` and `Window` are not pre-imported.
+`F` and `Window` are not pre-imported. DataFrame inputs are registered as
+temporary views named after their input variables when the SQL checker runs.
+Exercises with multiple DataFrame outputs accept a mapping of output names to
+SQL query strings. Exercise 15 is a Python-list exercise and has no direct SQL
+equivalent, so its SQL cell is only for scratch practice.
 
 | Folder | Purpose |
 | --- | --- |

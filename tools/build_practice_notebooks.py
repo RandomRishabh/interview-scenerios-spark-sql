@@ -66,13 +66,31 @@ def exercise_notebook(exercise):
     args_str = ", ".join(names)
     expected_kind = exercise["cases"][0]["expected"]["kind"]
     preview_call = f"solve({args_str}).display()" if expected_kind == "dataframe" else f"display(solve({args_str}))"
+    if expected_kind == "outputs":
+        output_names = list(exercise["cases"][0]["expected"]["values"])
+        query_map = "sql_queries = {\n" + "".join(
+            f'    "{name}": """SELECT * FROM {names[0]}""",\n' for name in output_names) + "}\n"
+        sql_cells = [
+            cell("markdown", '**Spark SQL solution:** provide one query per output. Input DataFrames are temporary views using their variable names. The checker validates all named outputs across every case.\n', "sql-guide"),
+            cell("code", query_map, "sql-solution"),
+            cell("code", 'sql_check_report = check_sql_solution(exercise_id, sql_queries, spark)\n', "sql-check"),
+        ]
+    else:
+        sql_cells = [
+            cell("markdown", ('**Spark SQL solution:** edit the query below. Input DataFrames are registered as temporary views using their variable names. Run the SQL checker to test every case.\n'
+                               if expected_kind == "dataframe" else '**Spark SQL practice:** this exercise uses native Python lists, so it has no Spark SQL equivalent. Use this scratch query cell for array or SQL experiments.\n'), "sql-guide"),
+            cell("code", 'sql_query = """\n-- Write your SQL query here.\n' + (f'SELECT * FROM {names[0]}\n' if expected_kind == "dataframe" else 'SELECT 1\n') + '"""\n', "sql-solution"),
+        ]
+        if expected_kind == "dataframe":
+            sql_cells.append(cell("code", 'sql_check_report = check_sql_solution(exercise_id, sql_query, spark)\n', "sql-check"))
     return notebook([
         cell("markdown", f'# {int(ident):02d}. {exercise["title"]}\n\n'
              f'**{exercise["difficulty"]}**\n\n{exercise["prompt"]}\n', "question"),
         cell("code", f'%run ./_setup $exercise_id="{ident}"\n', "sample-data"),
-        cell("markdown", '**Your solution:** return your result from `solve`.\n', "attempt-guide"),
+        cell("markdown", '**PySpark solution:** return your result from `solve`.\n', "attempt-guide"),
         cell("code", f'from pyspark.sql import functions as F\nfrom pyspark.sql.window import Window\n\ndef solve({args_str}):\n    # Write your solution here.\n    return None\n\n{preview_call}\n', "your-solution"),
-        cell("markdown", '**Check:** run below to test all cases and save progress.\n', "check-guide"),
+        *sql_cells,
+        cell("markdown", '**PySpark check:** run below to test all cases and save progress.\n', "check-guide"),
         cell("code", 'check_report = check_solution(exercise_id, solve, spark)\n', "check-answer"),
         cell("code", 'show_progress(exercise_id, spark)\n', "your-progress"),
     ])
@@ -180,6 +198,22 @@ def upgrade_layout(destination):
                     c["source"] = text.splitlines(True)
                 if c.get("id") == "your-progress" and "".join(c["source"]) == 'progress_dataframe(spark).filter(F.col("id") == exercise_id).show(truncate=False)\n':
                     c.update(source=['show_progress(exercise_id, spark)\n'], outputs=[], execution_count=None)
+        if path.name != "00_Progress.ipynb" and not any(c.get("id") == "sql-guide" for c in cells):
+            ident = str(int(path.name.split("_", 1)[0]))
+            exercise = json.loads((ROOT / "exercises" / f"{int(ident):02d}.json").read_text(encoding="utf-8"))
+            names = list(exercise["cases"][0]["inputs"])
+            position = next((i for i, c in enumerate(cells) if c.get("id") == "check-guide"), len(cells))
+            expected_kind = exercise["cases"][0]["expected"]["kind"]
+            if expected_kind == "outputs":
+                query_map = "sql_queries = {\n" + "".join(
+                    f'    "{name}": """SELECT * FROM {names[0]}""",\n'
+                    for name in exercise["cases"][0]["expected"]["values"]) + "}\n"
+                sql_cells = [cell("markdown", '**Spark SQL solution:** provide one query per output. Input DataFrames are temporary views using their variable names. The checker validates all named outputs across every case.\n', "sql-guide"), cell("code", query_map, "sql-solution"), cell("code", 'sql_check_report = check_sql_solution(exercise_id, sql_queries, spark)\n', "sql-check")]
+            else:
+                sql_cells = [cell("markdown", ('**Spark SQL solution:** edit the query below. Input DataFrames are registered as temporary views using their variable names. Run the SQL checker to test every case.\n' if expected_kind == "dataframe" else '**Spark SQL practice:** this exercise uses native Python lists, so it has no Spark SQL equivalent. Use this scratch query cell for array or SQL experiments.\n'), "sql-guide"), cell("code", 'sql_query = """\n-- Write your SQL query here.\n' + (f'SELECT * FROM {names[0]}\n' if expected_kind == "dataframe" else 'SELECT 1\n') + '"""\n', "sql-solution")]
+                if expected_kind == "dataframe":
+                    sql_cells.append(cell("code", 'sql_check_report = check_sql_solution(exercise_id, sql_query, spark)\n', "sql-check"))
+            cells[position:position] = sql_cells
         path.write_text(json.dumps(content, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         updated.append(path.name)
     return updated, skipped
